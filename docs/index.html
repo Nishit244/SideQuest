@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SideQuest &mdash; Black &amp; Cobalt Indie Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="sidequest.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="navbar-inner">
+        <div class="nav-left">
+            <a href="index.html" class="brand">
+                <span class="brand-mark">&#9889;</span>
+                <span>SideQuest</span>
+            </a>
+            <span class="brand-badge">[MUMBAI BETA]</span>
+        </div>
+
+        <div class="nav-center">
+            <a href="index.html" class="nav-link active">Feed</a>
+            <a href="profile.html" class="nav-link">Story Profile</a>
+        </div>
+
+        <div class="nav-actions">
+            <button type="button" id="skillDemoToggle" class="demo-toggle" onclick="toggleSkillDemo()">
+                <span>Test Without Skill</span>
+                <span class="toggle-dot"></span>
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openModal('postQuestModal'); syncPostQuestForm();">
+                + Post a Quest
+            </button>
+            <a href="profile.html" class="user-pill" title="Free after 2 PM">
+                <span class="avatar-xs" style="background:#2B59C3;">AJ</span>
+                <span>@aditya.cs</span>
+                <span class="status-dot"></span>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<main class="container">
+
+    <div id="skillDemoBanner" class="skill-demo-banner">
+        <span>&#128274; <strong>DEMO MODE:</strong> Skill verification is simulated OFF. Clicking any skill-gated Digital Gig opens the <strong>1-Tap Sample Proof Drop</strong> modal.</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleSkillDemo()">Restore Skills</button>
+    </div>
+
+    <!-- 24h Flash Story Drops Bar -->
+    <section class="stories-panel" aria-label="24h Flash Story Drops">
+        <div class="section-header" style="margin-bottom:14px;">
+            <div>
+                <h2 class="section-title">&#9889; 24h Flash Story Drops</h2>
+                <p class="section-sub">Tap a double-ring drop for urgent campus quests expiring soon</p>
+            </div>
+            <span class="pill pill-live"><span class="status-dot"></span> Free after 2 PM</span>
+        </div>
+
+        <div class="stories-row" id="flashDropsRow"></div>
+    </section>
+
+    <!-- Filter Bar & Campus Peers -->
+    <div class="feed-toolbar">
+        <div class="filter-tabs" role="tablist">
+            <button type="button" class="filter-tab" data-tab="all" onclick="setFilter('all')">
+                All Quests <span class="tab-count" id="countAll">6</span>
+            </button>
+            <button type="button" class="filter-tab active" data-tab="digital" onclick="setFilter('digital')">
+                Digital Gigs <span class="tab-count" id="countDigital">3</span>
+            </button>
+            <button type="button" class="filter-tab" data-tab="shifts" onclick="setFilter('shifts')">
+                Campus Shifts <span class="tab-count" id="countShifts">3</span>
+            </button>
+        </div>
+
+        <div class="peer-strip">
+            <a href="profile.html?handle=@neha.notes" class="peer-chip">
+                <span class="avatar-xs" style="width:22px;height:22px;font-size:0.58rem;">NS</span>
+                <span>@neha.notes</span>
+            </a>
+            <a href="profile.html?handle=@rohan.events" class="peer-chip">
+                <span class="avatar-xs" style="width:22px;height:22px;font-size:0.58rem;">RM</span>
+                <span>@rohan.events</span>
+            </a>
+            <a href="profile.html?handle=@riya.design" class="peer-chip">
+                <span class="avatar-xs" style="width:22px;height:22px;font-size:0.58rem;">RK</span>
+                <span>@riya.design</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Quest Cards Grid -->
+    <section class="quest-grid" id="questGrid"></section>
+
+</main>
+
+<!-- Flash Story Viewer Modal -->
+<div id="flashStoryModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div id="flashStoryCard" class="story-viewer-card">
+        <div>
+            <div class="story-progress-track"><div id="fsProgress" class="story-progress-fill"></div></div>
+            <div class="story-viewer-head">
+                <div>
+                    <div id="fsPoster" style="font-family:var(--font-mono);font-size:0.78rem;font-weight:700;"></div>
+                    <div id="fsTime" style="font-family:var(--font-mono);font-size:0.7rem;opacity:0.85;"></div>
+                </div>
+                <button type="button" class="modal-close" onclick="closeModal('flashStoryModal')">&times;</button>
+            </div>
+        </div>
+        <div class="story-viewer-body">
+            <div id="fsEmoji" class="story-viewer-emoji"></div>
+            <h3 id="fsHeadline" class="story-viewer-headline"></h3>
+            <p id="fsDetail" class="story-viewer-desc"></p>
+            <div class="story-viewer-meta">
+                <span id="fsPayout" class="story-viewer-chip"></span>
+                <span id="fsLocation" class="story-viewer-chip"></span>
+            </div>
+        </div>
+        <div class="story-viewer-footer">
+            <button type="button" id="fsClaimBtn" class="btn btn-primary" onclick="claimActiveFlash()" style="box-shadow:3px 3px 0px #FFFFFF;"></button>
+        </div>
+    </div>
+</div>
+
+<!-- Squad Claim Modal -->
+<div id="squadModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 class="modal-title">&#129309; Squad Claim</h3>
+            <button type="button" class="modal-close" onclick="closeModal('squadModal')">&times;</button>
+        </div>
+        <p id="squadQuestTitle" style="font-family:var(--font-heading);font-weight:700;margin-bottom:4px;"></p>
+        <p id="squadSpotsInfo" class="section-sub" style="margin-bottom:14px;"></p>
+        <form onsubmit="submitSquadClaim(event)">
+            <div class="form-group">
+                <label class="form-label" for="squadTagsInput">Tag friends (comma-separated)</label>
+                <input type="text" id="squadTagsInput" class="form-control" value="@riya.design">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('squadModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm">Lock Squad Spots</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 1-Tap Sample Proof Drop Modal -->
+<div id="proofModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 class="modal-title">&#128274; 1-Tap Sample Proof Drop</h3>
+            <button type="button" class="modal-close" onclick="closeModal('proofModal')">&times;</button>
+        </div>
+        <p style="font-size:0.85rem;color:var(--muted);margin-bottom:12px;">
+            <strong id="proofQuestTitle" style="color:var(--ink);"></strong> requires the verified
+            <span id="proofSkillTag" class="pill pill-skill-locked" style="margin:0 3px;"></span> badge.
+            Pick a Story Card from your profile grid to request quick approval:
+        </p>
+        <form onsubmit="submitProofDrop(event)">
+            <div class="sample-picker">
+                <label class="sample-option selected" onclick="selectSample(this)">
+                    <input type="radio" name="sample" value="15-Slide AI Seminar Deck" checked style="accent-color:#2B59C3;">
+                    <span style="font-size:1.25rem;">&#128202;</span>
+                    <div>
+                        <div style="font-family:var(--font-heading);font-size:0.86rem;font-weight:700;">15-Slide AI Seminar Deck</div>
+                        <div style="font-family:var(--font-mono);font-size:0.68rem;color:var(--muted);">PPT Design &middot; &#8377;450 &middot; 2d ago</div>
+                    </div>
+                </label>
+                <label class="sample-option" onclick="selectSample(this)">
+                    <input type="radio" name="sample" value="Cloud Computing Notes Pack" style="accent-color:#2B59C3;">
+                    <span style="font-size:1.25rem;">&#128211;</span>
+                    <div>
+                        <div style="font-family:var(--font-heading);font-size:0.86rem;font-weight:700;">Cloud Computing Notes Pack</div>
+                        <div style="font-family:var(--font-mono);font-size:0.68rem;color:var(--muted);">Notes &middot; &#8377;250 &middot; 1w ago</div>
+                    </div>
+                </label>
+                <label class="sample-option" onclick="selectSample(this)">
+                    <input type="radio" name="sample" value="JDBC + Servlet Login Fix" style="accent-color:#2B59C3;">
+                    <span style="font-size:1.25rem;">&#9749;</span>
+                    <div>
+                        <div style="font-family:var(--font-heading);font-size:0.86rem;font-weight:700;">JDBC + Servlet Login Fix</div>
+                        <div style="font-family:var(--font-mono);font-size:0.68rem;color:var(--muted);">Java Debug &middot; &#8377;350 &middot; 1w ago</div>
+                    </div>
+                </label>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Optional Drive / Portfolio Link</label>
+                <input type="text" class="form-control" placeholder="https://drive.google.com/...">
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('proofModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm">Send Proof &amp; Request Approval</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Post a Quest Modal -->
+<div id="postQuestModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3 class="modal-title">&#9889; Post a Quest</h3>
+            <button type="button" class="modal-close" onclick="closeModal('postQuestModal')">&times;</button>
+        </div>
+        <form onsubmit="submitNewQuest(event)">
+            <div class="form-group">
+                <label class="form-label">Quest Title</label>
+                <input type="text" id="pqTitle" class="form-control" placeholder="e.g., Design 5-Slide Hackathon Pitch Deck" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <select id="pqType" class="form-control" onchange="syncPostQuestForm()">
+                        <option value="DIGITAL">Digital Gig</option>
+                        <option value="SHIFT">Campus Shift</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Payout (&#8377;)</label>
+                    <input type="number" id="pqPayout" class="form-control" value="400" min="50" step="50" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Details</label>
+                <textarea id="pqDesc" class="form-control" rows="2" placeholder="Short description..."></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Time Window</label>
+                    <input type="text" id="pqTime" class="form-control" placeholder="Due Tomorrow, 5 PM">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Location</label>
+                    <input type="text" id="pqLoc" class="form-control" placeholder="Remote / Canteen Block">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Spots</label>
+                    <input type="number" id="pqSpots" class="form-control" value="1" min="1" max="10">
+                </div>
+                <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:10px;">
+                    <label class="checkbox-row">
+                        <input type="checkbox" id="pqSkillGated" onchange="syncPostQuestForm()" checked style="accent-color:#2B59C3;">
+                        Skill-Gate this Quest
+                    </label>
+                </div>
+            </div>
+            <div class="form-group" id="pqSkillWrap">
+                <label class="form-label">Required Skill Tag</label>
+                <select id="pqSkill" class="form-control">
+                    <option value="PPT Design">PPT Design</option>
+                    <option value="Java Debug">Java Debug</option>
+                    <option value="Notes & Writing">Notes &amp; Writing</option>
+                    <option value="Event Crew">Event Crew</option>
+                </select>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('postQuestModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm">Drop Quest to Feed</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const userSkills = new Set(['PPT Design', 'Java Debug', 'Event Crew']);
+let testWithoutSkill = false;
+let currentTab = 'digital';
+let activeFlashId = null;
+let activeProofQuestId = null;
+let activeSquadQuestId = null;
+let timer = null;
+
+const flashDrops = [
+    { id:'fd-1', shortLabel:'PPT Fix', headline:'Need Laptop in Canteen Block for PPT Fix', detail:'Seminar deck alignment broke on Google Slides right before our 4 PM slot. Need someone with PowerPoint on Windows to fix fonts + transitions fast.', payout:250, time:'2H LEFT', loc:'Canteen Block, 1st Floor', poster:'@riya.design', emoji:'\u26A1', claimed:false },
+    { id:'fd-2', shortLabel:'Reel Shoot', headline:'Fest Promo Reel Shoot', detail:'Need a steady phone camera (1080p/4K) to capture 6 quick b-roll clips around the main quad for tonight\u2019s TechFest announcement.', payout:500, time:'4H LEFT', loc:'Main Quad & Stage', poster:'@rohan.events', emoji:'\uD83D\uDCF8', claimed:false },
+    { id:'fd-3', shortLabel:'Java Viva', headline:'Quick JDBC Code Walkthrough', detail:'Need 25 mins of calm 1-on-1 debugging in the IT lab before internal viva. Mostly PreparedStatement + Tomcat deployment help.', payout:300, time:'3H LEFT', loc:'IT Lab 3, 2nd Floor', poster:'@neha.notes', emoji:'\u2615', claimed:false },
+    { id:'fd-4', shortLabel:'Notes Scan', headline:'Clean Scan of 18-Page Journal', detail:'Looking for someone free between lectures to neatly scan & merge practical journal pages into one crisp PDF under 10 MB.', payout:180, time:'5H LEFT', loc:'Library Reading Hall', poster:'@riya.design', emoji:'\uD83D\uDCD1', claimed:false }
+];
+
+const quests = [
+    { id:'q-1', type:'DIGITAL', cat:'Digital Gig', title:'Clean 12-Slide Seminar PPT on Cloud Computing', desc:'Need a sleek, dark minimalist deck covering IaaS/PaaS/SaaS, auto-scaling, and 2 comparison diagrams. Content bullets already ready in a Doc.', payout:350, unit:'', time:'Due Tonight, 11 PM', loc:'Remote / WhatsApp Drop', poster:'@riya.design', ago:'12m ago', gated:true, skill:'PPT Design', total:1, left:1, squad:false, claimed:false, pending:false },
+    { id:'q-2', type:'DIGITAL', cat:'Digital Gig', title:'Handwritten Practical Journal Diagrams & Notes', desc:'Copy 8 neat architecture diagrams and short observations into a standard A4 journal. Stationery provided, hand-off near library.', payout:200, unit:'', time:'Due Tomorrow Afternoon', loc:'Campus Hand-off', poster:'@neha.notes', ago:'28m ago', gated:true, skill:'Notes & Writing', total:1, left:1, squad:false, claimed:false, pending:false },
+    { id:'q-3', type:'DIGITAL', cat:'Digital Gig', title:'Fix Java JDBC Connection Bug in Mini-Project', desc:'Tomcat throws ClassNotFoundException / null connection when submitting our servlet form. Need a quick 30-min fix + test.', payout:300, unit:'', time:'Free window: Today 3\u20136 PM', loc:'Remote / IT Lab', poster:'@rohan.events', ago:'41m ago', gated:true, skill:'Java Debug', total:1, left:1, squad:false, claimed:false, pending:false },
+    { id:'q-4', type:'SHIFT', cat:'Campus Shift', title:'Saturday College TechFest Registration Desk Crew', desc:'Check in participants via QR passes, hand out event lanyards & food coupons. Fun team vibe + free lunch included!', payout:600, unit:'/shift', time:'Saturday \u2022 9 AM \u2013 3 PM', loc:'Main Auditorium Lobby', poster:'@rohan.events', ago:'1h ago', gated:false, skill:null, total:4, left:2, squad:true, claimed:false, pending:false },
+    { id:'q-5', type:'SHIFT', cat:'Campus Shift', title:'Weekend Caf\u00e9 Counter & Event Helper (Matunga)', desc:'Help prep cold brew orders, clear tables during an open-mic evening, and guide guests. Chill indie caf\u00e9 5 mins from station.', payout:750, unit:'', time:'5 hrs Sunday \u2022 4 PM \u2013 9 PM', loc:'Matunga East (Near Station)', poster:'@riya.design', ago:'2h ago', gated:false, skill:null, total:2, left:2, squad:false, claimed:false, pending:false },
+    { id:'q-6', type:'SHIFT', cat:'Campus Shift', title:'Library Book Sorting & Inventory Helper', desc:'Assist the librarian in shelving returned CS/IT reference books and updating barcode counts on the register sheet.', payout:250, unit:'', time:'Free window: Afternoon', loc:'Central Library, 2nd Floor', poster:'@neha.notes', ago:'3h ago', gated:false, skill:null, total:3, left:3, squad:false, claimed:false, pending:false }
+];
+
+function renderDrops() {
+    const row = document.getElementById('flashDropsRow');
+    row.innerHTML = flashDrops.map(d => `
+        <button type="button" class="story-item" onclick="openFlash('${d.id}')">
+            <span class="story-ring ${d.claimed ? 'claimed' : ''}">
+                <span class="story-ring-inner">${d.emoji}</span>
+                <span class="story-price-tag">\u20B9${d.payout}</span>
+            </span>
+            <span class="story-label">${d.shortLabel}</span>
+            <span class="story-time">${d.claimed ? 'CLAIMED' : d.time}</span>
+        </button>
+    `).join('');
+}
+
+function renderQuests() {
+    document.getElementById('countAll').textContent = quests.length;
+    document.getElementById('countDigital').textContent = quests.filter(q => q.type === 'DIGITAL').length;
+    document.getElementById('countShifts').textContent = quests.filter(q => q.type === 'SHIFT').length;
+
+    const list = quests.filter(q => currentTab === 'all' || (currentTab === 'digital' ? q.type === 'DIGITAL' : q.type === 'SHIFT'));
+    const grid = document.getElementById('questGrid');
+    grid.innerHTML = list.map(q => {
+        const unlocked = !q.gated || (userSkills.has(q.skill) && !testWithoutSkill);
+        const badge = q.gated
+            ? (unlocked ? `<span class="pill pill-skill-ok">\u2713 ${q.skill.toUpperCase()} VERIFIED</span>` : `<span class="pill pill-skill-locked">\uD83D\uDD12 NEEDS ${q.skill.toUpperCase()}</span>`)
+            : `<span class="pill pill-open">INSTANT CLAIM</span>`;
+        let btnHtml = '';
+        if (q.claimed) btnHtml = `<button type="button" class="btn btn-claimed btn-sm" disabled>\u2713 ${q.gated ? 'Skill Claimed' : 'Spot Locked'}</button>`;
+        else if (q.pending) btnHtml = `<button type="button" class="btn btn-pending btn-sm" disabled>\u23F3 Proof Sent</button>`;
+        else if (q.left <= 0) btnHtml = `<button type="button" class="btn btn-outline btn-sm" disabled>Filled</button>`;
+        else if (q.gated && !unlocked) btnHtml = `<button type="button" class="btn btn-amber btn-sm" onclick="claimQuest('${q.id}')">Drop Proof to Claim</button>`;
+        else if (q.gated) btnHtml = `<button type="button" class="btn btn-primary btn-sm" onclick="claimQuest('${q.id}')">1-Tap Claim</button>`;
+        else btnHtml = `<button type="button" class="btn btn-primary btn-sm" onclick="claimQuest('${q.id}')">Claim Shift</button>`;
+
+        const squadBtn = (q.squad && !q.claimed && q.left > 1)
+            ? `<button type="button" class="btn btn-outline btn-sm" onclick="openSquad('${q.id}')">Squad Claim</button>` : '';
+
+        return `
+        <article class="quest-card">
+            <div class="quest-top">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    <span class="pill ${q.type === 'DIGITAL' ? 'pill-digital' : 'pill-shift'}">[${q.cat}]</span>
+                    ${badge}
+                </div>
+                <div class="quest-payout">\u20B9${q.payout}<span>${q.unit}</span></div>
+            </div>
+            <div>
+                <h3 class="quest-title">${q.title}</h3>
+                <p class="quest-desc" style="margin-top:6px;">${q.desc}</p>
+            </div>
+            <div class="quest-meta">
+                <span>\u23F1 ${q.time}</span>
+                <span>\uD83D\uDCCD ${q.loc}</span>
+                <span>BY <a href="profile.html?handle=${q.poster}">${q.poster}</a> &middot; ${q.ago}</span>
+            </div>
+            <div class="quest-footer">
+                <div class="spots-label">${q.total > 1 ? `<strong>${q.left} of ${q.total}</strong> spots left` : (q.left > 0 ? '<strong>1</strong> open slot' : '<strong>Filled</strong>')}</div>
+                <div class="quest-actions">${squadBtn}${btnHtml}</div>
+            </div>
+        </article>`;
+    }).join('');
+}
+
+function setFilter(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    renderQuests();
+}
+
+function toggleSkillDemo() {
+    testWithoutSkill = !testWithoutSkill;
+    document.getElementById('skillDemoToggle').classList.toggle('active', testWithoutSkill);
+    document.getElementById('skillDemoBanner').classList.toggle('visible', testWithoutSkill);
+    renderQuests();
+    showToast(testWithoutSkill ? 'Demo Mode: Skill Gate Blocked' : 'Verified Skills Restored', testWithoutSkill ? 'Skill-gated gigs now open the 1-Tap Sample Proof Drop modal.' : 'Your HashSet badges are active again.', testWithoutSkill ? 'warning' : '');
+}
+
+function claimQuest(id) {
+    const q = quests.find(x => x.id === id);
+    if (!q || q.claimed || q.left <= 0) return;
+    const unlocked = !q.gated || (userSkills.has(q.skill) && !testWithoutSkill);
+    if (!unlocked) {
+        activeProofQuestId = id;
+        document.getElementById('proofQuestTitle').textContent = q.title;
+        document.getElementById('proofSkillTag').textContent = q.skill;
+        openModal('proofModal');
+        return;
+    }
+    q.left--;
+    q.claimed = true;
+    renderQuests();
+    showToast(q.gated ? 'Skill Verified \u2713 \u2014 1-Tap Claim' : 'Spot Locked Instantly!', `Locked "${q.title}" for @aditya.cs.`);
+}
+
+function openSquad(id) {
+    const q = quests.find(x => x.id === id);
+    activeSquadQuestId = id;
+    document.getElementById('squadQuestTitle').textContent = q.title;
+    document.getElementById('squadSpotsInfo').textContent = `${q.left} spot(s) left \u2022 You + tagged friends claim together`;
+    openModal('squadModal');
+}
+
+function submitSquadClaim(e) {
+    e.preventDefault();
+    const q = quests.find(x => x.id === activeSquadQuestId);
+    const tags = document.getElementById('squadTagsInput').value.split(',').map(s => s.trim()).filter(Boolean);
+    const need = 1 + tags.length;
+    if (q.left < need) { showToast('Not Enough Spots', `Only ${q.left} spots left.`, 'warning'); return; }
+    q.left -= need;
+    q.claimed = true;
+    closeModal('squadModal');
+    renderQuests();
+    showToast('Squad Spots Locked!', `Locked ${need} spots with ${tags.join(', ')}.`);
+}
+
+function selectSample(el) {
+    document.querySelectorAll('.sample-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    el.querySelector('input').checked = true;
+}
+
+function submitProofDrop(e) {
+    e.preventDefault();
+    const q = quests.find(x => x.id === activeProofQuestId);
+    if (q) q.pending = true;
+    closeModal('proofModal');
+    renderQuests();
+    showToast('Proof Dropped!', 'Sent sample from your Story Grid for quick approval.', 'warning');
+}
+
+function openFlash(id) {
+    const d = flashDrops.find(x => x.id === id);
+    activeFlashId = id;
+    document.getElementById('fsPoster').textContent = d.poster + ' \u2022 Flash Drop';
+    document.getElementById('fsTime').textContent = '\u23F3 ' + d.time;
+    document.getElementById('fsEmoji').textContent = d.emoji;
+    document.getElementById('fsHeadline').textContent = d.headline;
+    document.getElementById('fsDetail').textContent = d.detail;
+    document.getElementById('fsPayout').textContent = '\u20B9' + d.payout;
+    document.getElementById('fsLocation').textContent = '\uD83D\uDCCD ' + d.loc;
+    const btn = document.getElementById('fsClaimBtn');
+    btn.textContent = d.claimed ? '\u2713 Already Claimed' : `\u26A1 Claim Flash Quest (\u20B9${d.payout})`;
+    btn.disabled = d.claimed;
+    const bar = document.getElementById('fsProgress');
+    bar.classList.remove('running');
+    bar.style.width = '0%';
+    openModal('flashStoryModal');
+    requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('running')));
+    clearTimeout(timer);
+    timer = setTimeout(() => closeModal('flashStoryModal'), 7200);
+}
+
+function claimActiveFlash() {
+    const d = flashDrops.find(x => x.id === activeFlashId);
+    if (!d || d.claimed) return;
+    d.claimed = true;
+    renderDrops();
+    const btn = document.getElementById('fsClaimBtn');
+    btn.textContent = '\u2713 Claimed!';
+    btn.disabled = true;
+    showToast('Flash Quest Claimed!', `Head to ${d.loc} for \u20B9${d.payout}.`);
+}
+
+function syncPostQuestForm() {
+    const skillWrap = document.getElementById('pqSkillWrap');
+    const gate = document.getElementById('pqSkillGated').checked;
+    skillWrap.style.display = gate ? 'block' : 'none';
+}
+
+function submitNewQuest(e) {
+    e.preventDefault();
+    const type = document.getElementById('pqType').value;
+    const gated = document.getElementById('pqSkillGated').checked;
+    quests.unshift({
+        id: 'q-' + Date.now(),
+        type,
+        cat: type === 'DIGITAL' ? 'Digital Gig' : 'Campus Shift',
+        title: document.getElementById('pqTitle').value,
+        desc: document.getElementById('pqDesc').value || 'Posted live in SideQuest demo.',
+        payout: parseInt(document.getElementById('pqPayout').value, 10) || 300,
+        unit: type === 'SHIFT' ? '/shift' : '',
+        time: document.getElementById('pqTime').value || 'Flexible today',
+        loc: document.getElementById('pqLoc').value || 'Matunga Campus',
+        poster: '@aditya.cs',
+        ago: 'Just now',
+        gated,
+        skill: gated ? document.getElementById('pqSkill').value : null,
+        total: parseInt(document.getElementById('pqSpots').value, 10) || 1,
+        left: parseInt(document.getElementById('pqSpots').value, 10) || 1,
+        squad: type === 'SHIFT',
+        claimed: false,
+        pending: false
+    });
+    closeModal('postQuestModal');
+    currentTab = 'all';
+    setFilter('all');
+    showToast('Quest Dropped!', 'Your new quest is live at the top of the feed.');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); clearTimeout(timer); }
+document.addEventListener('click', e => { if (e.target.classList.contains('modal-backdrop')) { e.target.classList.remove('open'); clearTimeout(timer); } });
+
+function showToast(title, msg, variant) {
+    let c = document.getElementById('toastContainer');
+    if (!c) { c = document.createElement('div'); c.id = 'toastContainer'; c.className = 'toast-container'; document.body.appendChild(c); }
+    const t = document.createElement('div');
+    t.className = 'toast' + (variant ? ' ' + variant : '');
+    t.innerHTML = `<div class="toast-title">${title}</div><div class="toast-msg">${msg}</div>`;
+    c.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 250); }, 4000);
+}
+
+renderDrops();
+renderQuests();
+</script>
+</body>
+</html>

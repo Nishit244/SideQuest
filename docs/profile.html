@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SideQuest &mdash; Story Profile</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="sidequest.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="navbar-inner">
+        <div class="nav-left">
+            <a href="index.html" class="brand">
+                <span class="brand-mark">&#9889;</span>
+                <span>SideQuest</span>
+            </a>
+            <span class="brand-badge">[MUMBAI BETA]</span>
+        </div>
+
+        <div class="nav-center">
+            <a href="index.html" class="nav-link">Feed</a>
+            <a href="profile.html" class="nav-link active">Story Profile</a>
+        </div>
+
+        <div class="nav-actions">
+            <a href="profile.html?handle=@aditya.cs" class="user-pill">
+                <span class="avatar-xs" style="background:#2B59C3;">AJ</span>
+                <span>@aditya.cs</span>
+                <span class="status-dot"></span>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<main class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+        <a href="index.html" class="btn btn-outline btn-sm">&larr; Back to Feed</a>
+        <div class="peer-strip" id="peerStrip"></div>
+    </div>
+
+    <section class="profile-hero" id="profileHero"></section>
+
+    <section class="profile-row-panel">
+        <div class="section-header" style="margin-bottom:4px;">
+            <h2 class="section-title">&#10003; Verified Skill Tags</h2>
+            <span class="section-sub">Backed by Java <code>HashSet</code> for instant claim unlocking</span>
+        </div>
+        <div class="skill-tags" id="skillTags"></div>
+    </section>
+
+    <section class="profile-row-panel">
+        <div class="section-header" style="margin-bottom:4px;">
+            <h2 class="section-title">&#10024; Peer Vouch Highlights</h2>
+            <span class="section-sub">Campus reputation earned from fellow students</span>
+        </div>
+        <div class="vouch-highlights" id="vouchRow"></div>
+    </section>
+
+    <section>
+        <div class="section-header">
+            <h2 class="section-title">&#128248; Completed Hustle Stories</h2>
+            <span class="section-sub">Tap any vertical card to open the Story Viewer</span>
+        </div>
+        <div class="story-grid" id="storyGrid"></div>
+    </section>
+</main>
+
+<!-- Story Viewer Modal -->
+<div id="profileStoryModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div id="profileStoryCard" class="story-viewer-card">
+        <div>
+            <div class="story-progress-track"><div id="psProgress" class="story-progress-fill"></div></div>
+            <div class="story-viewer-head">
+                <div>
+                    <div id="psCat" style="font-family:var(--font-mono);font-size:0.8rem;font-weight:700;text-transform:uppercase;"></div>
+                    <div id="psDate" style="font-family:var(--font-mono);font-size:0.7rem;opacity:0.85;"></div>
+                </div>
+                <button type="button" class="modal-close" onclick="closeModal('profileStoryModal')">&times;</button>
+            </div>
+        </div>
+        <div class="story-viewer-body">
+            <div id="psEmoji" class="story-viewer-emoji"></div>
+            <h3 id="psTitle" class="story-viewer-headline"></h3>
+            <p id="psSnippet" class="story-viewer-desc"></p>
+            <div class="story-viewer-meta"><span id="psPayout" class="story-viewer-chip"></span></div>
+        </div>
+        <div class="story-viewer-footer" style="background:rgba(17,17,17,0.45);border:1.5px solid #FFFFFF;border-radius:14px;padding:12px 14px;">
+            <div id="psVouch" style="font-size:0.85rem;color:#fff;font-style:italic;line-height:1.4;"></div>
+            <div id="psVouchedBy" style="font-family:var(--font-mono);font-size:0.7rem;color:rgba(255,255,255,0.88);font-weight:700;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const profiles = {
+    '@aditya.cs': {
+        handle:'@aditya.cs', name:'Aditya Jena', initials:'AJ', dept:'SY B.Sc. Computer Science', campus:'Matunga Campus, Mumbai',
+        bio:'building cool stuff & down for weekend shifts', status:'\uD83D\uDFE2 Free after 2 PM', earned:2450, count:9, isMe:true,
+        skills:['PPT Design', 'Java Debug', 'Event Crew'],
+        vouches:[{t:'PPT Pro',c:5,e:'\uD83D\uDCCA'},{t:'Reliable Crew',c:4,e:'\u26A1'},{t:'Bug Slayer',c:3,e:'\uD83D\uDEE0\uFE0F'}],
+        stories:[
+            {cat:'PPT Design',payout:450,emoji:'\uD83D\uDCCA',title:'15-Slide AI Seminar Deck',vouch:'Saved our presentation literally 3 hours before viva. Super clean slides!',by:'@riya.design',date:'2d ago',snippet:'Dark minimalist pitch deck \u2022 15 slides \u2022 Custom diagrams & speaker notes'},
+            {cat:'Weekend Crew',payout:600,emoji:'\uD83C\uDFAA',title:'TechFest Stage & Registration',vouch:'Showed up early, handled 120+ QR check-ins with zero chaos.',by:'@rohan.events',date:'5d ago',snippet:'Saturday shift \u2022 6 hrs \u2022 Auditorium front desk & wristband check-in'},
+            {cat:'Java Debug',payout:350,emoji:'\u2615',title:'JDBC + Servlet Login Fix',vouch:'Found the classpath bug in 10 mins and explained how Tomcat loads it.',by:'@neha.notes',date:'1w ago',snippet:'Resolved MySQL Driver error + prepared statement leak in mini-project'},
+            {cat:'Notes',payout:250,emoji:'\uD83D\uDCD3',title:'Cloud Computing Notes Pack',vouch:'Crisp handwritten flowcharts, easy to revise right before internals.',by:'@neha.notes',date:'1w ago',snippet:'14 pages \u2022 Clean PDF scan \u2022 Highlighted architecture diagrams'},
+            {cat:'PPT Design',payout:500,emoji:'\uD83C\uDFAC',title:'IndiFest Aftermovie Reel Cut',vouch:'Beat-synced transitions on point. Whole committee loved it.',by:'@rohan.events',date:'2w ago',snippet:'45s vertical reel \u2022 Kinetic captions \u2022 1080x1920 60fps'},
+            {cat:'Weekend Crew',payout:300,emoji:'\uD83D\uDCDA',title:'Campus Book Fair Counter',vouch:'Chill vibe, super polite with juniors and faculty all afternoon.',by:'@riya.design',date:'3w ago',snippet:'Matunga Quad \u2022 3.5 hrs \u2022 Cashier & inventory tallying'}
+        ]
+    },
+    '@riya.design': {
+        handle:'@riya.design', name:'Riya Kulkarni', initials:'RK', dept:'TY B.Des / Multimedia', campus:'Matunga Campus, Mumbai',
+        bio:'figma addict \u2022 posters, reels & iced coffee runs', status:'\u26A1 Weekend Shifts', earned:3800, count:14, isMe:false,
+        skills:['PPT Design', 'Reel Editing', 'Poster UI'],
+        vouches:[{t:'Design Ace',c:7,e:'\u2728'},{t:'Fast Delivery',c:5,e:'\uD83D\uDE80'}],
+        stories:[
+            {cat:'Poster UI',payout:700,emoji:'\uD83C\uDFA8',title:'Malhar Promo Poster Series',vouch:'Turned around 4 cohesive Instagram posters in one evening.',by:'@rohan.events',date:'1d ago',snippet:'4-slide carousel + story teaser pack'},
+            {cat:'PPT Design',payout:550,emoji:'\uD83D\uDCCA',title:'Startup Club Pitch Deck',vouch:'VC-ready clean layouts, zero clutter.',by:'@aditya.cs',date:'4d ago',snippet:'18 slides \u2022 Custom icon grid'},
+            {cat:'Poster UI',payout:450,emoji:'\u2615',title:'Cafeteria Menu Redesign',vouch:'Everyone actually reads the menu board now!',by:'@neha.notes',date:'1w ago',snippet:'A2 print-ready menu + QR table cards'}
+        ]
+    },
+    '@rohan.events': {
+        handle:'@rohan.events', name:'Rohan Mehta', initials:'RM', dept:'TY BMS', campus:'Dadar / Matunga, Mumbai',
+        bio:'fest core \u2022 coordinating crews, stages & sound', status:'\uD83D\uDD34 In Lectures', earned:5100, count:19, isMe:false,
+        skills:['Event Crew', 'Logistics'],
+        vouches:[{t:'Fest Captain',c:8,e:'\uD83C\uDFC6'},{t:'Zero Flakes',c:6,e:'\uD83D\uDD25'}],
+        stories:[
+            {cat:'Weekend Crew',payout:1200,emoji:'\uD83C\uDF19',title:'Hackathon Night Shift Lead',vouch:'Kept snacks, wifi & check-ins running smoothly till 2 AM.',by:'@aditya.cs',date:'3d ago',snippet:'10-hour overnight shift \u2022 40 teams'},
+            {cat:'Weekend Crew',payout:800,emoji:'\uD83C\uDFA4',title:'Acoustic Eve Sound Setup',vouch:'Mic checks done 45 mins ahead of schedule.',by:'@riya.design',date:'1w ago',snippet:'Main quad stage setup \u2022 Mixers & cue sheet'}
+        ]
+    },
+    '@neha.notes': {
+        handle:'@neha.notes', name:'Neha Sharma', initials:'NS', dept:'SY B.Sc. IT', campus:'Matunga Campus, Mumbai',
+        bio:'neat handwriting \u2022 practical journals & exam prep packs', status:'\uD83D\uDFE2 Free after 2 PM', earned:2900, count:11, isMe:false,
+        skills:['Notes & Writing', 'PPT Design'],
+        vouches:[{t:'Top Notes',c:6,e:'\uD83D\uDCDD'},{t:'Neat Journals',c:4,e:'\uD83D\uDCD0'}],
+        stories:[
+            {cat:'Notes',payout:350,emoji:'\uD83D\uDCD0',title:'DBMS ER-Diagram Journal',vouch:'Teacher literally showed it as the neatest submission in class.',by:'@aditya.cs',date:'2d ago',snippet:'12 neat hand-drawn ER diagrams'},
+            {cat:'Notes',payout:300,emoji:'\uD83D\uDCD3',title:'OS Unit 1-3 Cheat Sheet',vouch:'Every scheduling formula in 4 clean color-coded pages.',by:'@rohan.events',date:'6d ago',snippet:'Scanned PDF \u2022 PYQ hints'}
+        ]
+    }
+};
+
+const params = new URLSearchParams(window.location.search);
+let currentHandle = params.get('handle') || '@aditya.cs';
+if (!profiles[currentHandle]) currentHandle = '@aditya.cs';
+let timer = null;
+
+function render() {
+    const p = profiles[currentHandle];
+    document.title = `${p.handle} \u2014 SideQuest Story Profile`;
+    document.getElementById('peerStrip').innerHTML = Object.values(profiles).map(peer => `
+        <a href="profile.html?handle=${peer.handle}" class="peer-chip" style="${peer.handle === currentHandle ? 'background:#2B59C3;color:#FFFFFF;' : ''}">
+            <span class="avatar-xs" style="width:20px;height:20px;font-size:0.56rem;">${peer.initials}</span>
+            <span>${peer.handle}</span>
+        </a>
+    `).join('');
+
+    const statusHtml = p.isMe ? `
+        <div class="status-switcher">
+            ${['\uD83D\uDFE2 Free after 2 PM','\u26A1 Weekend Shifts','\uD83D\uDD34 In Lectures'].map(s => `
+                <button type="button" class="status-pill-btn ${p.status === s ? 'active' : ''}" onclick="setStatus(this,'${s}')">${s}</button>
+            `).join('')}
+        </div>` : `<span class="pill pill-live">${p.status}</span>`;
+
+    document.getElementById('profileHero').innerHTML = `
+        <div class="profile-avatar-ring"><div class="profile-avatar">${p.initials}</div></div>
+        <div class="profile-info">
+            <div class="profile-handle-row"><h1 class="profile-handle">${p.handle}</h1><span class="dept-badge">${p.dept}</span></div>
+            <div class="profile-name-sub">${p.name} &middot; ${p.campus}</div>
+            <p class="profile-bio">${p.bio}</p>
+            ${statusHtml}
+        </div>
+        <div class="profile-stats">
+            <div class="stat-card"><div class="stat-label">Pocket Money</div><div class="stat-value money">\u20B9${p.earned}</div></div>
+            <div class="stat-card"><div class="stat-label">Quests Done</div><div class="stat-value">${p.count}</div></div>
+        </div>
+    `;
+
+    document.getElementById('skillTags').innerHTML = p.skills.map(s => `<span class="skill-chip">\u2713 ${s}</span>`).join('');
+    document.getElementById('vouchRow').innerHTML = p.vouches.map(v => `
+        <div class="vouch-circle">
+            <div class="vouch-ring"><div class="vouch-ring-inner">${v.e}</div></div>
+            <div class="vouch-title">${v.t}</div>
+            <div class="vouch-count">${v.c} VOUCHES</div>
+        </div>
+    `).join('');
+
+    const themes = ['accent-cobalt', 'accent-paper', 'accent-ink'];
+    document.getElementById('storyGrid').innerHTML = p.stories.map((s, i) => `
+        <button type="button" class="story-card-tile ${themes[i % 3]}" onclick="openStory(${i})">
+            <div class="story-tile-top">
+                <span class="story-cat-pill">${s.cat}</span>
+                <span class="story-payout-badge">\u20B9${s.payout}</span>
+            </div>
+            <div class="story-tile-emoji">${s.emoji}</div>
+            <div>
+                <div class="story-tile-title">${s.title}</div>
+                <div class="story-tile-vouch">&ldquo;${s.vouch}&rdquo;</div>
+            </div>
+        </button>
+    `).join('');
+}
+
+function setStatus(btn, s) {
+    profiles[currentHandle].status = s;
+    document.querySelectorAll('.status-pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+function openStory(i) {
+    const s = profiles[currentHandle].stories[i];
+    document.getElementById('profileStoryCard').style.background = (i % 3 === 1) ? '#111111' : '#2B59C3';
+    document.getElementById('psCat').textContent = s.cat;
+    document.getElementById('psDate').textContent = s.date;
+    document.getElementById('psEmoji').textContent = s.emoji;
+    document.getElementById('psTitle').textContent = s.title;
+    document.getElementById('psSnippet').textContent = s.snippet;
+    document.getElementById('psPayout').textContent = `\u20B9${s.payout} earned`;
+    document.getElementById('psVouch').textContent = `\u201C${s.vouch}\u201D`;
+    document.getElementById('psVouchedBy').textContent = `Vouched by ${s.by}`;
+    const bar = document.getElementById('psProgress');
+    bar.classList.remove('running');
+    bar.style.width = '0%';
+    document.getElementById('profileStoryModal').classList.add('open');
+    requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('running')));
+    clearTimeout(timer);
+    timer = setTimeout(() => closeModal('profileStoryModal'), 7200);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); clearTimeout(timer); }
+document.addEventListener('click', e => { if (e.target.classList.contains('modal-backdrop')) closeModal(e.target.id); });
+
+render();
+</script>
+</body>
+</html>
