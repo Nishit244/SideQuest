@@ -1,5 +1,5 @@
 /* =========================================================================
-   SideQuest — Vanilla JS Interactions
+   SideQuest — Modern SaaS Marketplace Interactions (Vanilla JS + Lucide)
    ========================================================================= */
 
 (function () {
@@ -8,6 +8,266 @@
     let activeProofQuestId = null;
     let activeSquadQuestId = null;
     let progressTimer = null;
+    let activeCategoryFilter = 'all';
+
+    function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
+    }
+
+    function iconHtml(name, cls) {
+        return '<i data-lucide="' + name + '"' + (cls ? ' class="' + cls + '"' : '') + '></i>';
+    }
+
+    // ---------- Sidebar Drawer (Mobile < 1024px) ----------
+    window.toggleSidebar = function (open) {
+        const sidebar = document.getElementById('appSidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        if (!sidebar) return;
+        const shouldOpen = typeof open === 'boolean' ? open : !sidebar.classList.contains('open');
+        sidebar.classList.toggle('open', shouldOpen);
+        if (overlay) overlay.classList.toggle('open', shouldOpen);
+    };
+
+    // ---------- Student / Employer Role Switcher ----------
+    window.switchRole = function (role) {
+        const studentBtn = document.getElementById('roleStudentBtn');
+        const employerBtn = document.getElementById('roleEmployerBtn');
+        const indicatorText = document.getElementById('roleIndicatorText');
+        if (studentBtn) studentBtn.classList.toggle('active', role === 'Student');
+        if (employerBtn) employerBtn.classList.toggle('active', role === 'Employer');
+        if (indicatorText) indicatorText.textContent = role;
+
+        window.showToast(
+            'Switched to ' + role + ' Mode',
+            role === 'Employer'
+                ? 'You can now post verified campus gigs and review applicants.'
+                : 'Browsing verified micro-gigs, event roles, and payouts.'
+        );
+    };
+
+    // ---------- Frontend View Switching ----------
+    window.switchAppView = function (viewName, fallbackUrl) {
+        const target = document.getElementById('view-' + viewName);
+        if (!target) {
+            if (fallbackUrl) {
+                window.location.href = fallbackUrl + (fallbackUrl.includes('?') ? '&' : '?') + 'view=' + viewName;
+            }
+            return;
+        }
+
+        document.querySelectorAll('.app-view').forEach((v) => {
+            v.classList.toggle('active', v.id === 'view-' + viewName);
+        });
+
+        document.querySelectorAll('[data-nav-view]').forEach((el) => {
+            el.classList.toggle('active', el.getAttribute('data-nav-view') === viewName);
+        });
+
+        if (viewName === 'explore') {
+            window.syncExploreMirror();
+        }
+
+        window.toggleSidebar(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        refreshIcons();
+    };
+
+    window.openPostGigFromAnywhere = function (homeUrl) {
+        const modal = document.getElementById('postQuestModal');
+        if (modal) {
+            window.toggleSidebar(false);
+            window.openModal('postQuestModal');
+            if (typeof window.syncPostQuestForm === 'function') window.syncPostQuestForm();
+        } else if (homeUrl) {
+            window.location.href = homeUrl + '?post=1';
+        }
+    };
+
+    // ---------- Search & Category Pill Filtering ----------
+    function matchesCategory(haystack, cat) {
+        if (!cat || cat === 'all') return true;
+        if (cat === 'design') return /ppt|slide|design|poster|reel|edit|canva|photo|video|media/.test(haystack);
+        if (cat === 'tech') return /java|code|debug|tech|dev|app|web|support|laptop|jdbc/.test(haystack);
+        if (cat === 'event') return /event|fest|registration|stage|crew|booth|crowd|shift|audit/.test(haystack);
+        if (cat === 'content') return /note|writing|journal|newsletter|content|copy|script|blog/.test(haystack);
+        if (cat === 'tutoring') return /tutor|library|book|study|help|catalog|archive/.test(haystack);
+        if (cat === 'research') return /lab|research|physics|chem|bio|ops|assistant|survey|data/.test(haystack);
+        if (cat === 'quick') return /quick|instant|caf|brew|errand|hr|30m|1 hr/.test(haystack);
+        return true;
+    }
+
+    window.selectCategoryPill = function (btn) {
+        const cat = btn.getAttribute('data-cat') || 'all';
+        activeCategoryFilter = cat;
+        document.querySelectorAll('.cat-pill').forEach((p) => {
+            p.classList.toggle('active', (p.getAttribute('data-cat') || 'all') === cat);
+        });
+        window.filterQuestCards();
+    };
+
+    window.filterQuestCards = function () {
+        const input = document.getElementById('questSearchInput');
+        const q = (input ? input.value : '').trim().toLowerCase();
+        const cards = document.querySelectorAll('#questFeedGrid .quest-card');
+        let visibleCount = 0;
+
+        cards.forEach((card) => {
+            const haystack = [
+                card.getAttribute('data-title') || '',
+                card.getAttribute('data-desc') || '',
+                card.getAttribute('data-location') || '',
+                card.getAttribute('data-category') || '',
+                card.getAttribute('data-required-skill') || ''
+            ].join(' ').toLowerCase();
+
+            const show = (!q || haystack.includes(q)) && matchesCategory(haystack, activeCategoryFilter);
+            card.classList.toggle('hidden-by-filter', !show);
+            if (show) visibleCount++;
+        });
+
+        const empty = document.getElementById('emptySearchState');
+        if (empty) empty.classList.toggle('visible', visibleCount === 0);
+
+        if (document.getElementById('view-explore')?.classList.contains('active')) {
+            window.applyExploreFilters();
+        }
+    };
+
+    // ---------- Explore View Mirror & Filters ----------
+    window.syncExploreMirror = function () {
+        const source = document.getElementById('questFeedGrid');
+        const mirror = document.getElementById('exploreMirrorGrid');
+        if (!source || !mirror) return;
+        mirror.innerHTML = '';
+        source.querySelectorAll('.quest-card').forEach((card) => {
+            const clone = card.cloneNode(true);
+            clone.classList.remove('hidden-by-filter');
+            mirror.appendChild(clone);
+        });
+        const empty = document.createElement('div');
+        empty.id = 'exploreEmptyState';
+        empty.className = 'empty-state';
+        empty.innerHTML = '<div class="empty-state-icon">' + iconHtml('search', 'icon-md') + '</div>'
+            + '<div style="font-weight:700;color:var(--ink);margin-bottom:4px;">No gigs match those filters</div>'
+            + '<div style="font-size:0.86rem;">Try widening the payment range or switching back to All Categories.</div>';
+        mirror.appendChild(empty);
+        refreshIcons();
+        window.applyExploreFilters();
+    };
+
+    window.applyExploreFilters = function () {
+        const mirror = document.getElementById('exploreMirrorGrid');
+        if (!mirror) return;
+        const q = (document.getElementById('questSearchInput')?.value || '').trim().toLowerCase();
+        const cat = document.getElementById('filterCategory')?.value || 'all';
+        const loc = document.getElementById('filterLocation')?.value || 'all';
+        const pay = document.getElementById('filterPay')?.value || 'all';
+        const dur = document.getElementById('filterDuration')?.value || 'all';
+
+        let visible = 0;
+        mirror.querySelectorAll('.quest-card').forEach((card) => {
+            const haystack = [
+                card.getAttribute('data-title') || '',
+                card.getAttribute('data-desc') || '',
+                card.getAttribute('data-location') || '',
+                card.getAttribute('data-category') || '',
+                card.getAttribute('data-required-skill') || ''
+            ].join(' ').toLowerCase();
+
+            const cardLoc = (card.getAttribute('data-location') || '').toLowerCase();
+            const cardPay = parseInt(card.getAttribute('data-payout') || '0', 10);
+            const cardText = card.textContent.toLowerCase();
+
+            let ok = (!q || haystack.includes(q)) && matchesCategory(haystack, cat);
+            if (loc === 'remote') ok = ok && /remote|online/.test(cardLoc);
+            if (loc === 'campus') ok = ok && !/remote|online/.test(cardLoc);
+
+            if (pay !== 'all') {
+                const [minP, maxP] = pay.split('-').map((n) => parseInt(n, 10));
+                ok = ok && cardPay >= minP && cardPay <= maxP;
+            }
+
+            if (dur === 'quick') ok = ok && /1 hr|1\.5|30m|45m|2 hr|quick/.test(cardText);
+            if (dur === 'half') ok = ok && /shift|3 hr|4 hr|5 hr|half|weekend/.test(cardText);
+            if (dur === 'flex') ok = ok && /due|flex|day|pm|am/.test(cardText);
+
+            card.classList.toggle('hidden-by-filter', !ok);
+            if (ok) visible++;
+        });
+
+        const empty = document.getElementById('exploreEmptyState');
+        if (empty) empty.classList.toggle('visible', visible === 0);
+    };
+
+    // ---------- Ctrl+K Shortcut ----------
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            const input = document.getElementById('questSearchInput');
+            if (input) {
+                input.focus();
+                input.select();
+            }
+        }
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+            window.toggleSidebar(false);
+            clearTimeout(progressTimer);
+        }
+    });
+
+    // ---------- DOM Ready ----------
+    document.addEventListener('DOMContentLoaded', () => {
+        refreshIcons();
+        const params = new URLSearchParams(window.location.search);
+        const viewParam = params.get('view');
+        if (viewParam && document.getElementById('view-' + viewParam)) {
+            window.switchAppView(viewParam);
+        }
+        if (params.get('post') === '1' && document.getElementById('postQuestModal')) {
+            window.openModal('postQuestModal');
+            if (typeof window.syncPostQuestForm === 'function') window.syncPostQuestForm();
+        }
+    });
+
+    // ---------- Quest Cleared Celebration Modal ----------
+    window.openQuestClearedModal = function (opts) {
+        const modal = document.getElementById('questClearedModal');
+        if (!modal) return;
+        const titleEl = document.getElementById('qcQuestTitle');
+        const verifiedEl = document.getElementById('qcVerifiedBy');
+        const xpEl = document.getElementById('qcXp');
+        const payoutEl = document.getElementById('qcPayout');
+        const progressEl = document.getElementById('qcProgress');
+        const medalEl = document.getElementById('qcMedalIcon');
+
+        if (titleEl) titleEl.textContent = opts.title || 'Quest Cleared';
+        if (verifiedEl) verifiedEl.textContent = 'Verified by ' + (opts.verifiedBy || 'SideQuest Campus');
+        if (xpEl) xpEl.textContent = '+' + (opts.xp || 400) + ' XP';
+        if (payoutEl) payoutEl.textContent = '\u20B9' + (opts.payout || 500) + ' added';
+        if (progressEl) progressEl.textContent = (opts.xp ? ('+' + opts.xp + ' XP added \u2022 ') : '') + 'Profile Updated';
+        if (medalEl) medalEl.innerHTML = iconHtml(opts.icon || 'trophy', 'icon-lg');
+
+        const layer = document.getElementById('confettiLayer');
+        if (layer) {
+            layer.innerHTML = '';
+            const colors = ['#4055E8', '#5B6DF2', '#20A783', '#10B981', '#D97706'];
+            for (let i = 0; i < 20; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'confetti-dot';
+                dot.style.left = (Math.random() * 94 + 3) + '%';
+                dot.style.top = (Math.random() * 14 - 8) + '%';
+                dot.style.background = colors[i % colors.length];
+                dot.style.animationDelay = (Math.random() * 0.4) + 's';
+                layer.appendChild(dot);
+            }
+        }
+
+        refreshIcons();
+        window.openModal('questClearedModal');
+    };
 
     // ---------- Toast Helper ----------
     window.showToast = function (title, message, variant) {
@@ -28,13 +288,14 @@
             el.style.opacity = '0';
             el.style.transition = 'opacity 0.25s ease';
             setTimeout(() => el.remove(), 260);
-        }, 4200);
+        }, 3800);
     };
 
     // ---------- Modal Helpers ----------
     window.openModal = function (id) {
         const el = document.getElementById(id);
         if (el) el.classList.add('open');
+        refreshIcons();
     };
 
     window.closeModal = function (id) {
@@ -52,22 +313,14 @@
         }
     });
 
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
-            clearTimeout(progressTimer);
-        }
-    });
-
-    // ---------- "Test Without Skill" Navbar Toggle ----------
+    // ---------- "Test Without Skill" Toggle ----------
     window.toggleSkillDemo = function () {
         const btn = document.getElementById('skillDemoToggle');
-        if (!btn) return;
         fetch(ctx + '/toggle-skill-demo', { method: 'POST' })
             .then((r) => r.json())
             .then((data) => {
                 const on = !!data.testWithoutSkill;
-                btn.classList.toggle('active', on);
+                if (btn) btn.classList.toggle('active', on);
                 const banner = document.getElementById('skillDemoBanner');
                 if (banner) banner.classList.toggle('visible', on);
 
@@ -78,41 +331,39 @@
                     const hasSkill = card.getAttribute('data-has-skill') === 'true';
                     const isClaimed = card.getAttribute('data-claimed') === 'true';
                     const isPending = card.getAttribute('data-pending') === 'true';
-
                     if (isClaimed || isPending) return;
 
                     if (on || !hasSkill) {
                         if (statusBadge) {
-                            statusBadge.className = 'pill pill-skill-locked js-skill-badge';
-                            statusBadge.textContent = '\uD83D\uDD12 NEEDS ' + reqSkill.toUpperCase();
+                            statusBadge.className = 'tag-chip locked js-skill-badge';
+                            statusBadge.innerHTML = iconHtml('lock', 'icon-xs') + ' Needs ' + reqSkill;
                         }
                         if (claimBtn) {
                             claimBtn.className = 'btn btn-amber btn-sm js-claim-btn';
-                            claimBtn.textContent = 'Drop Proof to Claim';
+                            claimBtn.textContent = 'Drop Proof';
                         }
                     } else {
                         if (statusBadge) {
-                            statusBadge.className = 'pill pill-skill-ok js-skill-badge';
-                            statusBadge.textContent = '\u2713 ' + reqSkill.toUpperCase() + ' VERIFIED';
+                            statusBadge.className = 'tag-chip ok js-skill-badge';
+                            statusBadge.innerHTML = iconHtml('check-circle-2', 'icon-xs') + ' ' + reqSkill;
                         }
                         if (claimBtn) {
                             claimBtn.className = 'btn btn-primary btn-sm js-claim-btn';
-                            claimBtn.textContent = '1-Tap Claim';
+                            claimBtn.textContent = 'Apply Now';
                         }
                     }
                 });
 
-                showToast(
-                    on ? 'Demo Mode: Skill Gate Blocked' : 'Demo Mode: Verified Skills Restored',
-                    on
-                        ? 'Skill-gated gigs will now open the 1-Tap Sample Proof Drop modal.'
-                        : 'Your verified HashSet tags (PPT Design, Java Debug, Event Crew) are active again.',
+                refreshIcons();
+                window.showToast(
+                    on ? 'Demo Mode: Skill Gate Active' : 'Demo Mode: Skills Restored',
+                    on ? 'Skill-gated gigs now open the 1-Tap Sample Proof Drop modal.' : 'Verified skills are active again.',
                     on ? 'warning' : ''
                 );
             });
     };
 
-    // ---------- 24h Flash Story Drops Viewer ----------
+    // ---------- Flash Story Drops Viewer ----------
     window.openFlashStory = function (el) {
         activeFlashId = el.getAttribute('data-id');
         const headline = el.getAttribute('data-headline');
@@ -121,40 +372,38 @@
         const timeLeft = el.getAttribute('data-time');
         const location = el.getAttribute('data-location');
         const poster = el.getAttribute('data-poster');
-        const emoji = el.getAttribute('data-emoji');
+        const iconName = el.getAttribute('data-icon') || 'zap';
         const bg = el.getAttribute('data-bg');
         const claimed = el.getAttribute('data-claimed') === 'true';
 
         const card = document.getElementById('flashStoryCard');
-        card.style.background = bg;
+        if (card && bg) card.style.background = bg;
         document.getElementById('fsPoster').textContent = poster + ' \u2022 Flash Drop';
-        document.getElementById('fsTime').textContent = '\u23F3 ' + timeLeft;
-        document.getElementById('fsEmoji').textContent = emoji;
+        document.getElementById('fsTime').innerHTML = iconHtml('clock', 'icon-xs') + ' ' + timeLeft;
+        document.getElementById('fsIconWrap').innerHTML = iconHtml(iconName, 'icon-lg');
         document.getElementById('fsHeadline').textContent = headline;
         document.getElementById('fsDetail').textContent = detail;
         document.getElementById('fsPayout').textContent = '\u20B9' + payout;
-        document.getElementById('fsLocation').textContent = '\uD83D\uDCCD ' + location;
+        document.getElementById('fsLocation').innerHTML = iconHtml('map-pin', 'icon-xs') + ' ' + location;
 
         const claimBtn = document.getElementById('fsClaimBtn');
         if (claimed) {
-            claimBtn.textContent = '\u2713 Already Claimed';
+            claimBtn.innerHTML = iconHtml('check-circle-2', 'icon-sm') + ' Already Claimed';
             claimBtn.disabled = true;
-            claimBtn.className = 'btn btn-claimed';
+            claimBtn.className = 'btn btn-claimed btn-block';
         } else {
-            claimBtn.textContent = '\u26A1 Claim Flash Quest (\u20B9' + payout + ')';
+            claimBtn.innerHTML = iconHtml('zap', 'icon-sm') + ' Claim Flash Gig (\u20B9' + payout + ')';
             claimBtn.disabled = false;
-            claimBtn.className = 'btn btn-emerald';
+            claimBtn.className = 'btn btn-emerald btn-block';
         }
 
         const bar = document.getElementById('fsProgress');
         bar.classList.remove('running');
         bar.style.width = '0%';
-        openModal('flashStoryModal');
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => bar.classList.add('running'));
-        });
+        window.openModal('flashStoryModal');
+        requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('running')));
         clearTimeout(progressTimer);
-        progressTimer = setTimeout(() => closeModal('flashStoryModal'), 7200);
+        progressTimer = setTimeout(() => window.closeModal('flashStoryModal'), 7200);
     };
 
     window.claimActiveFlash = function () {
@@ -168,24 +417,33 @@
             .then((r) => r.json())
             .then((data) => {
                 if (data.success) {
-                    const trigger = document.querySelector('.story-item[data-id="' + activeFlashId + '"]');
+                    const trigger = document.querySelector('.flash-story-btn[data-id="' + activeFlashId + '"]');
                     if (trigger) {
                         trigger.setAttribute('data-claimed', 'true');
-                        const ring = trigger.querySelector('.story-ring');
+                        const ring = trigger.querySelector('.flash-ring');
                         if (ring) ring.classList.add('claimed');
+                        const timeEl = trigger.querySelector('.flash-time');
+                        if (timeEl) timeEl.textContent = 'Claimed';
                     }
-                    const btn = document.getElementById('fsClaimBtn');
-                    btn.textContent = '\u2713 Claimed!';
-                    btn.disabled = true;
-                    btn.className = 'btn btn-claimed';
-                    showToast(data.title, data.message);
+                    window.showToast(data.title, data.message);
+                    window.closeModal('flashStoryModal');
+                    if (trigger) {
+                        window.openQuestClearedModal({
+                            title: trigger.getAttribute('data-headline'),
+                            verifiedBy: trigger.getAttribute('data-poster'),
+                            payout: trigger.getAttribute('data-payout'),
+                            xp: 250,
+                            icon: trigger.getAttribute('data-icon') || 'zap'
+                        });
+                    }
                 } else {
-                    showToast(data.title, data.message, 'warning');
+                    window.showToast(data.title, data.message, 'warning');
                 }
+                refreshIcons();
             });
     };
 
-    // ---------- Quest Claim (Instant vs Skill-Verified) ----------
+    // ---------- Quest Claim ----------
     window.claimQuest = function (questId, squadTags) {
         const params = new URLSearchParams({ questId: questId });
         if (squadTags) params.append('squadTags', squadTags);
@@ -197,31 +455,41 @@
         })
             .then((r) => r.json())
             .then((data) => {
-                const card = document.querySelector('.quest-card[data-quest-id="' + questId + '"]');
+                const card = document.querySelector('#questFeedGrid .quest-card[data-quest-id="' + questId + '"]');
                 if (data.success) {
-                    if (card) {
-                        card.setAttribute('data-claimed', 'true');
-                        const spotEl = card.querySelector('.js-spots');
+                    document.querySelectorAll('.quest-card[data-quest-id="' + questId + '"]').forEach((el) => {
+                        el.setAttribute('data-claimed', 'true');
+                        const spotEl = el.querySelector('.js-spots');
                         if (spotEl) {
-                            const total = card.getAttribute('data-total-spots');
+                            const total = el.getAttribute('data-total-spots');
                             spotEl.innerHTML = '<strong>' + data.updatedSpotsLeft + ' of ' + total + '</strong> spots left';
                         }
-                        const btn = card.querySelector('.js-claim-btn');
+                        const btn = el.querySelector('.js-claim-btn');
                         if (btn) {
                             btn.className = 'btn btn-claimed btn-sm js-claim-btn';
-                            btn.textContent = data.skillVerified ? '\u2713 Skill Claimed' : '\u2713 Spot Locked';
+                            btn.innerHTML = iconHtml('check-circle-2', 'icon-xs') + ' Applied';
                             btn.disabled = true;
                         }
-                        const squadBtn = card.querySelector('.js-squad-btn');
+                        const squadBtn = el.querySelector('.js-squad-btn');
                         if (squadBtn) squadBtn.style.display = 'none';
+                    });
+                    window.showToast(data.title, data.message);
+                    if (card) {
+                        window.openQuestClearedModal({
+                            title: card.getAttribute('data-title'),
+                            verifiedBy: card.getAttribute('data-poster'),
+                            payout: card.getAttribute('data-payout'),
+                            xp: card.getAttribute('data-xp') || 250,
+                            icon: 'trophy'
+                        });
                     }
-                    showToast(data.title, data.message);
                 } else if (data.status === 'PROOF_REQUIRED') {
-                    openProofModal(questId, data.requiredSkill, card ? card.getAttribute('data-title') : 'Digital Gig');
-                    showToast(data.title, 'Pick a quick sample proof to request instant approval.', 'warning');
+                    window.openProofModal(questId, data.requiredSkill, card ? card.getAttribute('data-title') : 'Digital Gig');
+                    window.showToast(data.title, 'Pick a quick sample proof to request approval.', 'warning');
                 } else {
-                    showToast(data.title, data.message, 'warning');
+                    window.showToast(data.title, data.message, 'warning');
                 }
+                refreshIcons();
             });
     };
 
@@ -229,33 +497,32 @@
     window.openSquadModal = function (questId, title, spotsLeft) {
         activeSquadQuestId = questId;
         document.getElementById('squadQuestTitle').textContent = title;
-        document.getElementById('squadSpotsInfo').textContent = spotsLeft + ' spot(s) left \u2022 You + tagged friends claim together';
+        document.getElementById('squadSpotsInfo').textContent = spotsLeft + ' spot(s) left \u2022 Apply together with friends';
         document.getElementById('squadTagsInput').value = '';
-        openModal('squadModal');
+        window.openModal('squadModal');
     };
 
     window.submitSquadClaim = function (e) {
         e.preventDefault();
         if (!activeSquadQuestId) return;
         const tags = document.getElementById('squadTagsInput').value;
-        closeModal('squadModal');
-        claimQuest(activeSquadQuestId, tags);
+        window.closeModal('squadModal');
+        window.claimQuest(activeSquadQuestId, tags);
     };
 
-    // ---------- 1-Tap Sample Proof Drop Modal ----------
+    // ---------- Proof Drop Modal ----------
     window.openProofModal = function (questId, requiredSkill, title) {
         activeProofQuestId = questId;
         document.getElementById('proofQuestTitle').textContent = title;
         document.getElementById('proofSkillTag').textContent = requiredSkill || 'Required Skill';
         document.getElementById('proofLinkInput').value = '';
         document.getElementById('proofNoteInput').value = '';
-        const options = document.querySelectorAll('.sample-option');
-        options.forEach((opt, i) => {
+        document.querySelectorAll('.sample-option').forEach((opt, i) => {
             opt.classList.toggle('selected', i === 0);
             const radio = opt.querySelector('input[type="radio"]');
-            if (radio) radio.checked = (i === 0);
+            if (radio) radio.checked = i === 0;
         });
-        openModal('proofModal');
+        window.openModal('proofModal');
     };
 
     window.selectSampleOption = function (el) {
@@ -269,15 +536,11 @@
         e.preventDefault();
         if (!activeProofQuestId) return;
         const selected = document.querySelector('input[name="sampleTitle"]:checked');
-        const sampleTitle = selected ? selected.value : 'Profile Grid Sample';
-        const proofLink = document.getElementById('proofLinkInput').value;
-        const note = document.getElementById('proofNoteInput').value;
-
         const body = new URLSearchParams({
             questId: activeProofQuestId,
-            sampleTitle: sampleTitle,
-            proofLink: proofLink,
-            note: note
+            sampleTitle: selected ? selected.value : 'Profile Sample',
+            proofLink: document.getElementById('proofLinkInput').value,
+            note: document.getElementById('proofNoteInput').value
         });
 
         fetch(ctx + '/proof-drop', {
@@ -287,30 +550,29 @@
         })
             .then((r) => r.json())
             .then((data) => {
-                closeModal('proofModal');
-                const card = document.querySelector('.quest-card[data-quest-id="' + activeProofQuestId + '"]');
-                if (card) {
-                    card.setAttribute('data-pending', 'true');
-                    const btn = card.querySelector('.js-claim-btn');
+                window.closeModal('proofModal');
+                document.querySelectorAll('.quest-card[data-quest-id="' + activeProofQuestId + '"]').forEach((el) => {
+                    el.setAttribute('data-pending', 'true');
+                    const btn = el.querySelector('.js-claim-btn');
                     if (btn) {
                         btn.className = 'btn btn-pending btn-sm js-claim-btn';
-                        btn.textContent = '\u23F3 Proof Sent';
+                        btn.innerHTML = iconHtml('clock', 'icon-xs') + ' Proof Sent';
                         btn.disabled = true;
                     }
-                }
-                showToast(data.title, data.message, 'warning');
+                });
+                refreshIcons();
+                window.showToast(data.title, data.message, 'warning');
             });
     };
 
-    // ---------- Post a Quest (+) Modal Dynamic Fields ----------
+    // ---------- Post a Gig Dynamic Fields ----------
     window.syncPostQuestForm = function () {
         const typeEl = document.getElementById('pqType');
         const gateEl = document.getElementById('pqSkillGated');
         const skillWrap = document.getElementById('pqSkillWrap');
         const squadWrap = document.getElementById('pqSquadWrap');
         if (!typeEl) return;
-        const isShift = typeEl.value === 'SHIFT';
-        if (squadWrap) squadWrap.style.display = isShift ? 'block' : 'none';
+        if (squadWrap) squadWrap.style.display = typeEl.value === 'SHIFT' ? 'block' : 'none';
         if (skillWrap && gateEl) skillWrap.style.display = gateEl.checked ? 'block' : 'none';
     };
 
@@ -324,20 +586,21 @@
             .then((r) => r.json())
             .then((data) => {
                 if (data.success) {
-                    document.querySelectorAll('.status-pill-btn').forEach((b) => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    showToast('Status Updated', 'You are now showing: ' + data.status);
+                    document.querySelectorAll('.status-pill-btn').forEach((b) => {
+                        b.classList.toggle('active', b.textContent.trim().includes(statusText));
+                    });
+                    window.showToast('Status Updated', 'Now showing: ' + data.status);
                 }
             });
     };
 
-    // ---------- Profile: Completed Hustle Story Viewer ----------
+    // ---------- Profile: Completed Story Viewer ----------
     window.openProfileStory = function (el) {
         const card = document.getElementById('profileStoryCard');
         card.style.background = el.getAttribute('data-bg');
         document.getElementById('psCat').textContent = el.getAttribute('data-cat');
         document.getElementById('psDate').textContent = el.getAttribute('data-date');
-        document.getElementById('psEmoji').textContent = el.getAttribute('data-emoji');
+        document.getElementById('psIconWrap').innerHTML = iconHtml(el.getAttribute('data-icon') || 'trophy', 'icon-lg');
         document.getElementById('psTitle').textContent = el.getAttribute('data-title');
         document.getElementById('psSnippet').textContent = el.getAttribute('data-snippet');
         document.getElementById('psPayout').textContent = '\u20B9' + el.getAttribute('data-payout') + ' earned';
@@ -347,11 +610,9 @@
         const bar = document.getElementById('psProgress');
         bar.classList.remove('running');
         bar.style.width = '0%';
-        openModal('profileStoryModal');
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => bar.classList.add('running'));
-        });
+        window.openModal('profileStoryModal');
+        requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('running')));
         clearTimeout(progressTimer);
-        progressTimer = setTimeout(() => closeModal('profileStoryModal'), 7200);
+        progressTimer = setTimeout(() => window.closeModal('profileStoryModal'), 7200);
     };
 })();

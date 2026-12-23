@@ -1,41 +1,49 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<nav class="navbar">
-    <div class="navbar-inner">
-        <div class="nav-left">
-            <a href="${pageContext.request.contextPath}/home" class="brand">
-                <span class="brand-mark">&#9889;</span>
-                <span>SideQuest</span>
-            </a>
-            <span class="brand-badge">[MUMBAI BETA]</span>
-        </div>
+<header class="topbar">
+    <div class="topbar-left">
+        <button type="button" class="mobile-menu-btn" aria-label="Open menu" onclick="toggleSidebar(true)">
+            <i data-lucide="menu"></i>
+        </button>
 
-        <div class="nav-center">
-            <a href="${pageContext.request.contextPath}/home" class="nav-link ${param.page == 'home' ? 'active' : ''}">Feed</a>
-            <a href="${pageContext.request.contextPath}/profile?handle=${currentUser.handle}" class="nav-link ${param.page == 'profile' ? 'active' : ''}">Story Profile</a>
-        </div>
-
-        <div class="nav-actions">
-            <button type="button"
-                    id="skillDemoToggle"
-                    class="demo-toggle ${testWithoutSkill ? 'active' : ''}"
-                    onclick="toggleSkillDemo()"
-                    title="Simulate claiming a skill-gated gig without having the verified skill tag">
-                <span>Test Without Skill</span>
-                <span class="toggle-dot"></span>
-            </button>
-
-            <c:if test="${param.page == 'home'}">
-                <button type="button" class="btn btn-primary btn-sm" onclick="openModal('postQuestModal'); syncPostQuestForm();">
-                    + Post a Quest
-                </button>
-            </c:if>
-
-            <a href="${pageContext.request.contextPath}/profile?handle=${currentUser.handle}" class="user-pill" title="${currentUser.liveStatus}">
-                <span class="avatar-xs">${currentUser.avatarInitials}</span>
-                <span>${currentUser.handle}</span>
-                <span class="status-dot"></span>
-            </a>
+        <div class="topbar-search">
+            <span class="topbar-search-icon" aria-hidden="true">
+                <i data-lucide="search" class="icon-sm"></i>
+            </span>
+            <input type="search"
+                   id="questSearchInput"
+                   class="topbar-search-input"
+                   placeholder="Search gigs, skills, clubs, or events..."
+                   autocomplete="off"
+                   oninput="filterQuestCards()">
+            <span class="kbd-pill">Ctrl K</span>
         </div>
     </div>
-</nav>
+
+    <div class="topbar-right">
+        <span class="role-indicator-pill" id="roleIndicatorPill">
+            <span class="role-indicator-dot"></span>
+            <span id="roleIndicatorText">Student</span>
+        </span>
+
+        <div class="wallet-pill" title="Verified Campus Wallet">
+            <i data-lucide="wallet" class="icon-xs"></i>
+            <span>&#8377;${currentUser.totalEarned > 0 ? currentUser.totalEarned : '14,650'}</span>
+        </div>
+
+        <button type="button"
+                class="topbar-icon-btn"
+                title="Notifications"
+                aria-label="Notifications"
+                onclick="showToast('All caught up', 'New verified campus gigs and event roles drop every morning.')">
+            <i data-lucide="bell" class="icon-sm"></i>
+            <span class="notif-dot"></span>
+        </button>
+
+        <a href="${pageContext.request.contextPath}/profile?handle=${currentUser.handle}"
+           class="topbar-avatar-link"
+           title="View My Profile">
+            <span class="avatar-circle sm">${not empty currentUser.avatarInitials ? currentUser.avatarInitials : 'SQ'}</span>
+        </a>
+    </div>
+</header>
