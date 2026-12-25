@@ -32,7 +32,8 @@ public class HomeServlet extends HttpServlet {
             activeFilter = "all";
         }
 
-        StudentProfile currentUser = store.getDemoUser();
+        StudentProfile currentUser = com.sidequest.service.SessionUser.get(req, store);
+        if (currentUser == null) currentUser = store.getDemoUser();
         List<Quest> allQuests = store.getQuests("all");
         List<Quest> quests = store.getQuests(activeFilter);
 

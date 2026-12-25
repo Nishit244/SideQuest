@@ -14,6 +14,7 @@ public class SideQuestContextListener implements ServletContextListener {
     public void contextInitialized(ServletContextEvent sce) {
         SideQuestStore store = new SideQuestStore();
         sce.getServletContext().setAttribute(SideQuestStore.CONTEXT_ATTR, store);
+        sce.getServletContext().setAttribute(AuthService.CONTEXT_ATTR, new AuthService());
         System.out.println("[SideQuest] In-memory store initialized with "
                 + store.getAllProfiles().size() + " profiles, "
                 + store.getFlashDrops().size() + " flash drops, and "

@@ -30,7 +30,12 @@ public class ClaimServlet extends HttpServlet {
         SideQuestStore store = (SideQuestStore) getServletContext().getAttribute(SideQuestStore.CONTEXT_ATTR);
         HttpSession session = req.getSession(true);
         boolean testWithoutSkill = Boolean.TRUE.equals(session.getAttribute("testWithoutSkill"));
-        StudentProfile currentUser = store.getDemoUser();
+        StudentProfile currentUser = com.sidequest.service.SessionUser.get(req, store);
+        if (currentUser == null) {
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.getWriter().write("{\"success\":false,\"status\":\"LOGIN_REQUIRED\",\"title\":\"Login required\",\"message\":\"Please log in to claim a quest.\"}");
+            return;
+        }
 
         String flashId = req.getParameter("flashId");
         PrintWriter out = resp.getWriter();

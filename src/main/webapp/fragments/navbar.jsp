@@ -45,5 +45,17 @@
            title="View My Profile">
             <span class="avatar-circle sm">${not empty currentUser.avatarInitials ? currentUser.avatarInitials : 'SQ'}</span>
         </a>
+
+        <c:choose>
+            <c:when test="${not empty sessionScope.userHandle}">
+                <form method="post" action="${pageContext.request.contextPath}/logout" class="nav-logout-form">
+                    <button type="submit" class="topbar-icon-btn" title="Log out" aria-label="Log out">Log out</button>
+                </form>
+            </c:when>
+            <c:otherwise>
+                <a class="topbar-icon-btn" href="${pageContext.request.contextPath}/auth">Log in</a>
+                <a class="topbar-icon-btn" href="${pageContext.request.contextPath}/auth?mode=register">Sign up</a>
+            </c:otherwise>
+        </c:choose>
     </div>
 </header>

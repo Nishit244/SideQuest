@@ -447,6 +447,27 @@ public class SideQuestStore {
         ));
     }
 
+    public synchronized boolean hasProfile(String handle) {
+        if (handle == null) return false;
+        String normalized = handle.trim().toLowerCase();
+        if (!normalized.startsWith("@")) normalized = "@" + normalized;
+        return profiles.containsKey(normalized);
+    }
+
+    public synchronized StudentProfile findProfile(String handle) {
+        if (handle == null) return null;
+        String normalized = handle.trim().toLowerCase();
+        if (!normalized.startsWith("@")) normalized = "@" + normalized;
+        return profiles.get(normalized);
+    }
+
+    public synchronized void addRegisteredProfile(StudentProfile profile) {
+        if (profile == null || hasProfile(profile.getHandle())) {
+            throw new IllegalArgumentException("Profile already exists");
+        }
+        profiles.put(profile.getHandle().toLowerCase(), profile);
+    }
+
     public StudentProfile getDemoUser() {
         return profiles.get(DEMO_USER_HANDLE);
     }

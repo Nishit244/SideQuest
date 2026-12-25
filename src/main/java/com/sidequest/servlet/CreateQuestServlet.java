@@ -21,7 +21,11 @@ public class CreateQuestServlet extends HttpServlet {
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         req.setCharacterEncoding("UTF-8");
         SideQuestStore store = (SideQuestStore) getServletContext().getAttribute(SideQuestStore.CONTEXT_ATTR);
-        StudentProfile currentUser = store.getDemoUser();
+        StudentProfile currentUser = com.sidequest.service.SessionUser.get(req, store);
+        if (currentUser == null) {
+            resp.sendRedirect(req.getContextPath() + "/auth");
+            return;
+        }
 
         String title = req.getParameter("title");
         String description = req.getParameter("description");

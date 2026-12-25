@@ -23,7 +23,8 @@ public class ProfileServlet extends HttpServlet {
         HttpSession session = req.getSession(true);
 
         String handleParam = req.getParameter("handle");
-        StudentProfile currentUser = store.getDemoUser();
+        StudentProfile currentUser = com.sidequest.service.SessionUser.get(req, store);
+        if (currentUser == null) currentUser = store.getDemoUser();
         StudentProfile profile = store.getProfile(handleParam);
         boolean isOwnProfile = profile.getHandle().equals(currentUser.getHandle());
         boolean testWithoutSkill = Boolean.TRUE.equals(session.getAttribute("testWithoutSkill"));
