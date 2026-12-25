@@ -1,5 +1,6 @@
 package com.sidequest.model;
 
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -30,6 +31,7 @@ public class Quest {
     private boolean squadClaimAllowed;
     private Set<String> claimedByHandles;
     private List<String> taggedSquadMembers;
+    private String coverImageUrl;
 
     public Quest(String id, String title, String description, String type, String categoryLabel,
                  int payout, String payoutUnit, String timeWindow, String location,
@@ -98,4 +100,13 @@ public class Quest {
 
     public boolean isDigital() { return TYPE_DIGITAL.equals(type); }
     public boolean isShift() { return TYPE_SHIFT.equals(type); }
+public String getCoverImageUrl() {
+    return coverImageUrl;
+}
+
+public void setCoverImageUrl(String coverImageUrl) {
+    this.coverImageUrl = coverImageUrl;
+}
+
+
 }

@@ -101,9 +101,11 @@
         </div>
         <button type="button"
                 class="sidebar-switch-btn"
-                onclick="showToast('Switch Account', 'Signed in as ${not empty currentUser.handle ? currentUser.handle : \"Student #2481\"} (Campus Demo Mode).')">
+                data-handle="${not empty currentUser.handle ? currentUser.handle : 'Student #2481'}"
+                onclick="showToast('Switch Account', 'Signed in as ' + this.dataset.handle + ' (Campus Demo Mode).')">
             <i data-lucide="log-out" class="icon-xs"></i>
             <span>Sign out / Switch account</span>
         </button>
+
     </div>
 </aside>
