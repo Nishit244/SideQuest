@@ -59,6 +59,13 @@ public class ClaimServlet extends HttpServlet {
         }
 
         String questId = req.getParameter("questId");
+        com.sidequest.model.Quest targetQuest = store.getQuestById(questId);
+        if (targetQuest != null && targetQuest.getPostedByHandle() != null
+                && targetQuest.getPostedByHandle().equalsIgnoreCase(currentUser.getHandle())) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            out.write("{\"success\":false,\"status\":\"OWN_QUEST\",\"title\":\"Cannot Apply to Your Own Quest\",\"message\":\"You posted this quest as organizer, so you cannot apply to it.\"}");
+            return;
+        }
         String squadRaw = req.getParameter("squadTags");
         List<String> squadTags = new ArrayList<>();
         if (squadRaw != null && !squadRaw.trim().isEmpty()) {

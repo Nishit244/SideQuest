@@ -1,0 +1,13 @@
+.git
+.gitignore
+build
+target
+sidequest_data
+*.log
+*.class
+*.war
+.idea
+.vscode
+*.iml
+Thumbs.db
+.DS_Store
