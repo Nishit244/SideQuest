@@ -23,7 +23,12 @@ public class UpdateStatusServlet extends HttpServlet {
         resp.setContentType("application/json;charset=UTF-8");
 
         SideQuestStore store = (SideQuestStore) getServletContext().getAttribute(SideQuestStore.CONTEXT_ATTR);
-        StudentProfile user = store.getDemoUser();
+        StudentProfile user = com.sidequest.service.SessionUser.get(req, store);
+        if (user == null) {
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.getWriter().write("{\"success\":false,\"message\":\"Please log in first.\"}");
+            return;
+        }
         String newStatus = req.getParameter("status");
 
         if (newStatus != null && !newStatus.trim().isEmpty()) {

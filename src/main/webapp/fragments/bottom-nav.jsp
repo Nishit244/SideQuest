@@ -1,4 +1,4 @@
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" language="java" %>
 <nav class="bottom-nav" aria-label="Mobile navigation">
     <div class="bottom-nav-inner">
         <button type="button"

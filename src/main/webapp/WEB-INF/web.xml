@@ -7,12 +7,54 @@
 
     <display-name>SideQuest - Campus Micro-Gigs &amp; Shifts</display-name>
 
+    <session-config>
+        <session-timeout>30</session-timeout>
+        <cookie-config><http-only>true</http-only></cookie-config>
+    </session-config>
+
     <welcome-file-list>
-        <welcome-file>home</welcome-file>
+        <welcome-file>auth</welcome-file>
     </welcome-file-list>
 
     <listener>
         <listener-class>com.sidequest.service.SideQuestContextListener</listener-class>
     </listener>
+
+    <servlet>
+        <servlet-name>com.sidequest.servlet.ProfileServlet</servlet-name>
+        <servlet-class>com.sidequest.servlet.ProfileServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>com.sidequest.servlet.ProfileServlet</servlet-name>
+        <url-pattern>/profile</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>com.sidequest.servlet.ProfilePostServlet</servlet-name>
+        <servlet-class>com.sidequest.servlet.ProfilePostServlet</servlet-class>
+        <multipart-config>
+            <max-file-size>10485760</max-file-size>
+            <max-request-size>15728640</max-request-size>
+            <file-size-threshold>1048576</file-size-threshold>
+        </multipart-config>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>com.sidequest.servlet.ProfilePostServlet</servlet-name>
+        <url-pattern>/profile-post</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>com.sidequest.servlet.CreateQuestServlet</servlet-name>
+        <servlet-class>com.sidequest.servlet.CreateQuestServlet</servlet-class>
+        <multipart-config>
+            <max-file-size>10485760</max-file-size>
+            <max-request-size>15728640</max-request-size>
+            <file-size-threshold>1048576</file-size-threshold>
+        </multipart-config>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>com.sidequest.servlet.CreateQuestServlet</servlet-name>
+        <url-pattern>/create-quest</url-pattern>
+    </servlet-mapping>
 
 </web-app>

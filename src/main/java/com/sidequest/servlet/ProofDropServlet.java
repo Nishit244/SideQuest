@@ -24,7 +24,12 @@ public class ProofDropServlet extends HttpServlet {
         resp.setContentType("application/json;charset=UTF-8");
 
         SideQuestStore store = (SideQuestStore) getServletContext().getAttribute(SideQuestStore.CONTEXT_ATTR);
-        StudentProfile currentUser = store.getDemoUser();
+        StudentProfile currentUser = com.sidequest.service.SessionUser.get(req, store);
+        if (currentUser == null) {
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.getWriter().write("{\"success\":false,\"message\":\"Please log in first.\"}");
+            return;
+        }
 
         String questId = req.getParameter("questId");
         String sampleTitle = req.getParameter("sampleTitle");
@@ -39,6 +44,11 @@ public class ProofDropServlet extends HttpServlet {
                 proofLink == null ? "" : proofLink.trim(), note == null ? "" : note.trim());
 
         PrintWriter out = resp.getWriter();
+        if (saved == null) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            out.write("{\"success\":false,\"title\":\"Could Not Submit Proof\",\"message\":\"This quest could not be found or is no longer accepting proof.\"}");
+            return;
+        }
         out.write("{\"success\":true,\"id\":\"" + ClaimServlet.esc(saved.getId())
                 + "\",\"questId\":\"" + ClaimServlet.esc(saved.getQuestId())
                 + "\",\"title\":\"Proof Dropped for Approval!\""
